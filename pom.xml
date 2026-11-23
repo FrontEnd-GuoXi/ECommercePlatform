@@ -42,6 +42,12 @@
 			<version>3.5.18</version>
 		</dependency>
 
+		<!-- Redis（存放 Refresh Token） -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+		</dependency>
+
 		<!-- MySQL 驱动 -->
 		<dependency>
 			<groupId>com.mysql</groupId>

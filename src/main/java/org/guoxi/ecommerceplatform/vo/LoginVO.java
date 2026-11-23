@@ -16,8 +16,11 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class LoginVO {
 
-    /** 登录凭证（JWT） */
+    /** 登录凭证（JWT，短期 access token） */
     private String token;
+
+    /** 刷新凭证（JWT，长期，仅用于换取新的 access token） */
+    private String refreshToken;
 
     /** 用户ID */
     private Long userId;

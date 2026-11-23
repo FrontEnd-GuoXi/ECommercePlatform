@@ -1,7 +1,10 @@
 package org.guoxi.ecommerceplatform.service.impl;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.guoxi.ecommerceplatform.common.BusinessException;
+import org.guoxi.ecommerceplatform.common.RefreshTokenStore;
 import org.guoxi.ecommerceplatform.dto.LoginDTO;
 import org.guoxi.ecommerceplatform.entity.User;
 import org.guoxi.ecommerceplatform.enums.ResultCode;
@@ -22,6 +25,7 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
+    private final RefreshTokenStore refreshTokenStore;
 
     @Override
     public LoginVO login(LoginDTO loginDTO) {
@@ -43,10 +47,52 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(ResultCode.ACCOUNT_DISABLED);
         }
 
-        // 5. 签发 Token 并组装响应（不下发 password）
+        // 5. 签发 access / refresh token 并组装响应（不下发 password）
+        return issueTokens(user);
+    }
+
+    @Override
+    public LoginVO refresh(String refreshToken) {
+        Claims claims;
+        try {
+            claims = jwtUtils.parseToken(refreshToken);
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED);
+        }
+
+        // 必须是 refresh 类型，且仍存在于 Redis（未登出、未轮换）
+        if (!jwtUtils.isRefreshToken(claims) || !refreshTokenStore.exists(refreshToken)) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED);
+        }
+
+        // 刷新前重新确认账号状态，禁用账号不能靠旧 refresh token 续命
+        User user = userMapper.selectById(Long.valueOf(claims.getSubject()));
+        if (user == null) {
+            throw new BusinessException(ResultCode.USER_NOT_FOUND);
+        }
+        if (!Integer.valueOf(1).equals(user.getStatus())) {
+            throw new BusinessException(ResultCode.ACCOUNT_DISABLED);
+        }
+
+        // 轮换：旧 refresh token 立即作废，防止被重复使用
+        refreshTokenStore.remove(refreshToken);
+        return issueTokens(user);
+    }
+
+    @Override
+    public void logout(String refreshToken) {
+        // 删除后该 refresh token 无法再换取 access token，access token 到期后登录态自然结束
+        refreshTokenStore.remove(refreshToken);
+    }
+
+    /** 签发 access + refresh token，并把 refresh token 落入 Redis 以便登出/轮换时失效 */
+    private LoginVO issueTokens(User user) {
         String token = jwtUtils.generateToken(user.getId(), user.getUsername());
+        String refreshToken = jwtUtils.generateRefreshToken(user.getId(), user.getUsername());
+        refreshTokenStore.save(refreshToken, user.getId(), jwtUtils.getRefreshExpiration());
         return LoginVO.builder()
                 .token(token)
+                .refreshToken(refreshToken)
                 .userId(user.getId())
                 .username(user.getUsername())
                 .phone(user.getPhone())

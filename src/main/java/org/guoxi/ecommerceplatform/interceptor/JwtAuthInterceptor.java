@@ -50,6 +50,12 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
             return false;
         }
 
+        // refresh token 有效期为 7 天，绝不能当 access token 访问业务接口
+        if (!jwtUtils.isAccessToken(claims)) {
+            writeUnauthorized(response, "Token 类型不合法");
+            return false;
+        }
+
         AuthContext.set(Long.valueOf(claims.getSubject()), claims.get("username", String.class));
         return true;
     }

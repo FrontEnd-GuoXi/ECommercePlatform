@@ -9,7 +9,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * 拦截器注册
  * <p>
- * 把 {@link JwtAuthInterceptor} 挂到所有 /api/** 路径，但放行登录入口（不放行就没法拿 token）。
+ * 把 {@link JwtAuthInterceptor} 挂到所有 /api/** 路径，但放行登录入口（拿 token）
+ * 与刷新入口（access token 过期时用 refresh token 换新）。
  */
 @Configuration
 @RequiredArgsConstructor
@@ -21,6 +22,6 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtAuthInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/user/login");
+                .excludePathPatterns("/api/user/login", "/api/user/refresh");
     }
 }
