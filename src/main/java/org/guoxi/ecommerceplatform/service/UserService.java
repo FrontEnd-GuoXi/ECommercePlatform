@@ -1,12 +1,22 @@
 package org.guoxi.ecommerceplatform.service;
 
 import org.guoxi.ecommerceplatform.dto.LoginDTO;
+import org.guoxi.ecommerceplatform.dto.RegisterDTO;
 import org.guoxi.ecommerceplatform.vo.LoginVO;
 
 /**
  * 用户业务接口
  */
 public interface UserService {
+
+    /**
+     * 用户注册
+     *
+     * @param registerDTO 注册参数（用户名、密码、手机号）
+     * @return 注册成功后的登录态（token 与用户信息）
+     * @throws org.guoxi.ecommerceplatform.common.BusinessException 用户名或手机号已被注册
+     */
+    LoginVO register(RegisterDTO registerDTO);
 
     /**
      * 用户登录

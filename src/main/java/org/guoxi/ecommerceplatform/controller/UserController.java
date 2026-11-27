@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.guoxi.ecommerceplatform.common.Result;
 import org.guoxi.ecommerceplatform.dto.LoginDTO;
 import org.guoxi.ecommerceplatform.dto.RefreshTokenDTO;
+import org.guoxi.ecommerceplatform.dto.RegisterDTO;
 import org.guoxi.ecommerceplatform.service.UserService;
 import org.guoxi.ecommerceplatform.vo.LoginVO;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,20 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
     private final UserService userService;
+
+    /**
+     * 用户注册
+     * <p>
+     * 注册成功后直接下发 token，调用方无需再调用登录接口。
+     * 该接口放行在拦截器之外（此时用户尚未登录）。
+     *
+     * @param registerDTO 注册参数（用户名、密码、手机号）
+     * @return 注册成功的登录态（token 与用户信息）
+     */
+    @PostMapping("/register")
+    public Result<LoginVO> register(@Valid @RequestBody RegisterDTO registerDTO) {
+        return Result.success(userService.register(registerDTO));
+    }
 
     /**
      * 用户登录

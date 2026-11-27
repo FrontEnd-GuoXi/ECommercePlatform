@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.guoxi.ecommerceplatform.common.BusinessException;
 import org.guoxi.ecommerceplatform.common.RefreshTokenStore;
 import org.guoxi.ecommerceplatform.dto.LoginDTO;
+import org.guoxi.ecommerceplatform.dto.RegisterDTO;
 import org.guoxi.ecommerceplatform.entity.User;
 import org.guoxi.ecommerceplatform.enums.ResultCode;
 import org.guoxi.ecommerceplatform.mapper.UserMapper;
@@ -26,6 +27,29 @@ public class UserServiceImpl implements UserService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
     private final RefreshTokenStore refreshTokenStore;
+
+    @Override
+    public LoginVO register(RegisterDTO registerDTO) {
+        // 1. 唯一性校验：用户名与手机号各自独立判断，便于前端精确定位错误字段
+        if (userMapper.existsByUsername(registerDTO.getUsername())) {
+            throw new BusinessException(ResultCode.USERNAME_EXISTS);
+        }
+        if (userMapper.existsByPhone(registerDTO.getPhone())) {
+            throw new BusinessException(ResultCode.PHONE_EXISTS);
+        }
+
+        // 2. 落库：密码 BCrypt 加密后存储，初始状态为正常（1）
+        User user = User.builder()
+                .username(registerDTO.getUsername())
+                .password(passwordEncoder.encode(registerDTO.getPassword()))
+                .phone(registerDTO.getPhone())
+                .status(1)
+                .build();
+        userMapper.insert(user);
+
+        // 3. 注册成功直接签发 token，免掉用户再登录一次
+        return issueTokens(user);
+    }
 
     @Override
     public LoginVO login(LoginDTO loginDTO) {

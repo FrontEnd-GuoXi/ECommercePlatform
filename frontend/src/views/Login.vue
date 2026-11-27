@@ -9,26 +9,52 @@ const userStore = useUserStore()
 
 const mode = ref<'login' | 'register'>('login')
 const form = ref({
-  username: '',
+  account: '',
   phone: '',
   password: '',
   confirmPassword: ''
 })
 const showPwd = ref(false)
+const loading = ref(false)
 
-function submit() {
-  if (!form.value.username) return showToast('请输入用户名')
-  if (!form.value.password) return showToast('请输入密码')
+async function submit() {
   if (mode.value === 'register') {
+    if (!form.value.account) return showToast('请输入用户名')
     if (!form.value.phone) return showToast('请输入手机号')
+    if (!form.value.password) return showToast('请输入密码')
     if (form.value.password !== form.value.confirmPassword)
       return showToast('两次密码不一致')
+
+    loading.value = true
+    try {
+      await userStore.register(form.value.account, form.value.password, form.value.phone)
+      showSuccessToast({ message: '注册成功', position: 'top' })
+      setTimeout(() => {
+        router.replace('/home')
+      }, 600)
+    } catch {
+      // 错误提示已由请求拦截器统一弹出
+    } finally {
+      loading.value = false
+    }
+    return
   }
-  userStore.login(form.value.username)
-  showSuccessToast({ message: mode.value === 'login' ? '登录成功' : '注册成功', position: 'top' })
-  setTimeout(() => {
-    router.replace('/home')
-  }, 800)
+
+  if (!form.value.account) return showToast('请输入用户名或手机号')
+  if (!form.value.password) return showToast('请输入密码')
+
+  loading.value = true
+  try {
+    await userStore.login(form.value.account, form.value.password)
+    showSuccessToast({ message: '登录成功', position: 'top' })
+    setTimeout(() => {
+      router.replace('/home')
+    }, 600)
+  } catch {
+    // 错误提示已由请求拦截器统一弹出
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -50,10 +76,10 @@ function submit() {
     <div class="form-area">
       <van-cell-group inset>
         <van-field
-          v-model="form.username"
-          label="用户名"
-          placeholder="请输入用户名"
-          :rules="[{ required: true, message: '请输入用户名' }]"
+          v-model="form.account"
+          :label="mode === 'register' ? '用户名' : '账号'"
+          :placeholder="mode === 'register' ? '请设置用户名' : '请输入用户名或手机号'"
+          clearable
         />
         <van-field
           v-if="mode === 'register'"
@@ -65,7 +91,7 @@ function submit() {
           v-model="form.password"
           label="密码"
           :type="showPwd ? 'text' : 'password'"
-          placeholder="请输入密码（BCrypt 强加密存储）"
+          placeholder="请输入密码"
           :right-icon="showPwd ? 'eye' : 'closed-eye'"
           @click-right-icon="showPwd = !showPwd"
         />
@@ -79,7 +105,7 @@ function submit() {
       </van-cell-group>
 
       <div class="submit-btn">
-        <van-button round block type="primary" @click="submit">
+        <van-button round block type="primary" :loading="loading" :loading-text="mode === 'register' ? '注册中...' : '登录中...'" @click="submit">
           {{ mode === 'login' ? '登 录' : '注 册' }}
         </van-button>
       </div>

@@ -25,4 +25,24 @@ public interface UserMapper extends BaseMapper<User> {
                 .or()
                 .eq(User::getPhone, account));
     }
+
+    /**
+     * 判断用户名是否已存在（注册查重使用）
+     *
+     * @param username 待注册的用户名
+     * @return true=已存在
+     */
+    default boolean existsByUsername(String username) {
+        return selectCount(Wrappers.<User>lambdaQuery().eq(User::getUsername, username)) > 0;
+    }
+
+    /**
+     * 判断手机号是否已存在（注册查重使用）
+     *
+     * @param phone 待注册的手机号
+     * @return true=已存在
+     */
+    default boolean existsByPhone(String phone) {
+        return selectCount(Wrappers.<User>lambdaQuery().eq(User::getPhone, phone)) > 0;
+    }
 }
